@@ -1,0 +1,165 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Muon 能不能撑住万亿 token：Moonlight 技术报告的三个补丁与三份证据 · 余亚雄的笔记</title><meta name="description" content="Kimi 的 Moonlight 报告回答了一个工程问题：Muon 在小模型上有效，放大到千亿 token 之后为什么变差，又该补什么。本文梳理它找到的两个病灶、三个补丁，以及支撑结论的三份证据。"><meta name="color-scheme" content="light"><meta name="theme-color" content="#f8f7f3"><link rel="canonical" href="https://yuyaxiong.github.io/articles/muon-moonlight-scalable/"><meta property="og:type" content="article"><meta property="og:locale" content="zh_CN"><meta property="og:title" content="Muon 能不能撑住万亿 token：Moonlight 技术报告的三个补丁与三份证据"><meta property="og:description" content="Kimi 的 Moonlight 报告回答了一个工程问题：Muon 在小模型上有效，放大到千亿 token 之后为什么变差，又该补什么。本文梳理它找到的两个病灶、三个补丁，以及支撑结论的三份证据。"><meta property="og:url" content="https://yuyaxiong.github.io/articles/muon-moonlight-scalable/"><meta property="og:site_name" content="余亚雄的笔记"><meta name="twitter:card" content="summary"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="余亚雄的笔记" href="/feed.xml"><link rel="stylesheet" href="/assets/style.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Muon 能不能撑住万亿 token：Moonlight 技术报告的三个补丁与三份证据","description":"Kimi 的 Moonlight 报告回答了一个工程问题：Muon 在小模型上有效，放大到千亿 token 之后为什么变差，又该补什么。本文梳理它找到的两个病灶、三个补丁，以及支撑结论的三份证据。","datePublished":"2026-12-09","dateModified":"2026-12-09","author":{"@type":"Person","name":"余亚雄"},"mainEntityOfPage":"https://yuyaxiong.github.io/articles/muon-moonlight-scalable/","inLanguage":"zh-CN"}</script><script src="/assets/main.js" defer></script><script src="/assets/analytics.js" data-analytics-host="yuyaxiong.github.io" data-analytics-endpoint="https://yuyaxiong.goatcounter.com/count" defer></script></head><body><a class="skip" href="#main">跳到正文</a><header class="site-header"><a class="brand" href="/">余亚雄<span>的笔记</span></a><nav aria-label="主导航"><a href="/" >首页</a><a href="/articles/" aria-current="page">文章</a><a href="/topics/" >分类与标签</a><a href="/about/" >关于</a></nav></header><main id="main"><div class="reading-progress" aria-hidden="true"></div><header class="article-header"><a class="back-link" href="/articles/">← 全部文章</a><div class="post-meta"><a href="/categories/%E6%8A%80%E6%9C%AF/">技术</a><span>2026.12.09</span><span>10 分钟阅读</span></div><h1>Muon 能不能撑住万亿 token：Moonlight 技术报告的三个补丁与三份证据</h1><p class="article-deck">Kimi 的 Moonlight 报告回答了一个工程问题：Muon 在小模型上有效，放大到千亿 token 之后为什么变差，又该补什么。本文梳理它找到的两个病灶、三个补丁，以及支撑结论的三份证据。</p><div class="byline">余亚雄<span>更新于 2026.12.09</span></div></header><div class="article-layout"><aside><details class="toc" open><summary>文章目录</summary><nav aria-label="文章目录"><ol><li><a href="#section-1">一句话</a></li><li><a href="#section-2">这篇报告在回答三个开放问题</a></li><li><a href="#section-3">补丁一：给 Muon 加权重衰减</a></li><li><a href="#section-4">补丁二：把步长按形状对齐</a></li><li><a href="#section-5">补丁三：让 ZeRO-1 能跑 Muon</a></li><li><a href="#section-6">证据一：缩放律</a></li><li><a href="#section-7">证据二：同架构同 token 的正面对照</a></li><li><a href="#section-8">证据三：奇异谱确实变平了</a></li><li><a href="#section-9">没解决的问题</a></li><li><a href="#section-10">我的判断</a></li><li><a href="#section-11">来源</a></li></ol></nav></details></aside><article class="prose"><h2 id="section-1">一句话</h2>
+<p>Muon 本身没变。Moonlight 补上的是让它能在千亿 token 规模上稳定工作的四件事：权重衰减、按形状对齐的步长、对齐 AdamW 的更新幅度，以及一套能在 ZeRO-1 集群上算出完整矩阵的分布式实现。补完之后，同等损失只需约 52% 的算力。</p>
+<h2 id="section-2">这篇报告在回答三个开放问题</h2>
+<p>Keller Jordan 在 2024 年 12 月的博客结尾列了三个他自己也不知道答案的问题：Muon 能不能扩到 200 亿参数以上、牛顿-舒尔茨迭代能不能在集群上分布式地算、它是不是只对预训练有效。</p>
+<p>Moonlight 是对前两个问题的正面回应，对第三个给了一个不太乐观的答案。</p>
+<p>值得注意的是它的实验设计。作者没有直接上大模型，而是先在 4 亿到 15 亿参数的稠密模型上做缩放律，并且为 AdamW 基线做了完整的超参网格搜索。这一步成本不低，但它决定了后面所有对比是否可信。优化器研究里最常见的失败模式，就是拿一个没调好的 AdamW 当对手。</p>
+<h2 id="section-3">补丁一：给 Muon 加权重衰减</h2>
+<p>第一个病灶是数值失稳。原始 Muon 的更新式里没有权重衰减项，规模一放大，权重本身和各层输出的 RMS 会持续增长，最后超出 bf16 的高精度表示范围。</p>
+<div class="math-block" tabindex="0" role="region" aria-label="数学公式，可横向滚动"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>W</mi><mi>t</mi></msub><mo>=</mo><msub><mi>W</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>η</mi><mi>t</mi></msub><mrow><mo fence="true">(</mo><msub><mi>O</mi><mi>t</mi></msub><mo>+</mo><mi>λ</mi><msub><mi>W</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">W_{t} = W_{t-1} - \eta_{t}\left(O_{t} + \lambda W_{t-1}\right)</annotation></semantics></math></span></div>
+<p>作者用 8 亿参数、1000 亿 token（约五倍于计算最优）做对照，结论不是「加了更好」这么简单：不加权重衰减的 Muon 前期收敛更快，但后期被反超。这解释了社区里一个反复出现的观察——小规模短训练上，Muon 和调好的 AdamW 常常打平。</p>
+<p>我的理解是，这条补丁暴露了 Muon 的一个结构性问题：它把每个方向都放大到同一量级，包括那些本该被压制的方向。权重范数因此缺少一个自然的刹车。AdamW 的权重衰减在这个意义上不是正则化技巧，而是稳定器。</p>
+<h2 id="section-4">补丁二：把步长按形状对齐</h2>
+<p>第二个病灶更隐蔽。作者证明了一个引理：对形状为 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[A,B]</annotation></semantics></math></span> 的满秩矩阵参数，Muon 更新的理论 RMS 是</p>
+<div class="math-block" tabindex="0" role="region" aria-label="数学公式，可横向滚动"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mi>O</mi><mo stretchy="false">)</mo><mo>=</mo><msqrt><mfrac><mn>1</mn><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo stretchy="false">)</mo></mrow></mfrac></msqrt></mrow><annotation encoding="application/x-tex">\mathrm{RMS}(O) = \sqrt{\frac{1}{\max(A,B)}}</annotation></semantics></math></span></div>
+<p>证明很短，附录里五行写完：正交化后的更新写作 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mo stretchy="false">[</mo><mo>:</mo><mo separator="true">,</mo><mo>:</mo><mi>r</mi><mo stretchy="false">]</mo></mrow></msub><msub><mi>V</mi><mrow><mo stretchy="false">[</mo><mo>:</mo><mi>r</mi><mo separator="true">,</mo><mo>:</mo><mo stretchy="false">]</mo></mrow></msub></mrow><annotation encoding="application/x-tex">U_{[:,:r]}V_{[:r,:]}</annotation></semantics></math></span>，两组列向量各自单位正交，于是元素平方和等于秩 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span>，除以元素个数 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">mn</annotation></semantics></math></span> 就得到 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mi mathvariant="normal">/</mi><mi>m</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">r/mn</annotation></semantics></math></span>，满秩时 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">r = m</annotation></semantics></math></span>，开方即得。</p>
+<p>这个引理解释了一类很难排查的训练故障。<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\max(A,B)</annotation></semantics></math></span> 很大时，比如 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mi>H</mi><mo separator="true">,</mo><mn>4</mn><mi>H</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[H, 4H]</annotation></semantics></math></span> 的 MLP 矩阵，更新被压得太小，学不动；<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\max(A,B)</annotation></semantics></math></span> 很小时，比如把 MLA 的每个 KV head 当作独立参数，更新又放得太大，直接训崩。</p>
+<p>修法是乘上 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo stretchy="false">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{\max(A,B)}</annotation></semantics></math></span> 抵消形状，再乘 0.2 把整体幅度对到 AdamW 的水平（实测 AdamW 的更新 RMS 在 0.2 到 0.4 之间）：</p>
+<div class="math-block" tabindex="0" role="region" aria-label="数学公式，可横向滚动"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>W</mi><mi>t</mi></msub><mo>=</mo><msub><mi>W</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>η</mi><mi>t</mi></msub><mrow><mo fence="true">(</mo><mn>0.2</mn><mo>⋅</mo><msub><mi>O</mi><mi>t</mi></msub><mo>⋅</mo><msqrt><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>A</mi><mo separator="true">,</mo><mi>B</mi><mo stretchy="false">)</mo></mrow></msqrt><mo>+</mo><mi>λ</mi><msub><mi>W</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">W_{t} = W_{t-1} - \eta_{t}\left(0.2 \cdot O_{t} \cdot \sqrt{\max(A,B)} + \lambda W_{t-1}\right)</annotation></semantics></math></span></div>
+<p>作者的消融还比较了另一种做法：直接把更新归一化到 RMS 等于 0.2。两种做法在 MLP 上效果接近，但在 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mi>H</mi><mo separator="true">,</mo><mi>H</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[H,H]</annotation></semantics></math></span> 的 query 矩阵上，直接归一化会把权重 RMS 抬到和 MLP 一样大，而按形状缩放不会。最终选了后者，理由是实现更便宜——只需要一个形状常数，不必额外算 RMS。</p>
+<p>这里真正值钱的不是公式，而是它带来的可迁移性：做完幅度对齐之后，AdamW 调好的学习率和权重衰减可以直接沿用。对一个已有大量 AdamW 经验的团队，这意味着换优化器的成本从「重新调一轮」降到「改一行配置」。</p>
+<h2 id="section-5">补丁三：让 ZeRO-1 能跑 Muon</h2>
+<p>AdamW 的更新逐元素进行，所以 ZeRO-1 可以把优化器状态切碎，每张卡只算自己那一份。Muon 不行，它需要完整矩阵才能做牛顿-舒尔茨迭代。</p>
+<p>作者的做法是在切分的基础上加两步：先把各卡的梯度分片收集成完整矩阵，算完迭代之后，只保留本地对应的那一块去更新参数，其余丢弃。代价与收益都算得很清楚：</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="数据表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>与 Distributed AdamW 相比</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>优化器状态内存</td>
+<td>约一半（一份动量 vs 两份）</td>
+</tr>
+<tr>
+<td>通信量</td>
+<td>1 到 1.25 倍</td>
+</tr>
+<tr>
+<td>优化器延迟</td>
+<td>占总步时 1% 到 3%，可与其他通信重叠</td>
+</tr>
+</tbody></table>
+</div><p>作者强调在集群上训练大模型时「没有可感知的延迟开销」。这句话要打个折看待——它成立的前提是 batch 足够大、前向反向的时间远长于优化器，这也是后文判断「什么时候不该用 Muon」的依据之一。</p>
+<h2 id="section-6">证据一：缩放律</h2>
+<p>在五档稠密模型上按计算最优配置训练，拟合出的两条曲线是：</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="数据表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>优化器</th>
+<th>拟合曲线（8K 序列长度）</th>
+<th>达到同等 loss 所需 FLOPs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Muon</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.506</mn><mo>×</mo><msup><mi>C</mi><mrow><mo>−</mo><mn>0.052</mn></mrow></msup></mrow><annotation encoding="application/x-tex">2.506 \times C^{-0.052}</annotation></semantics></math></span></td>
+<td>约 52%</td>
+</tr>
+<tr>
+<td>AdamW</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.608</mn><mo>×</mo><msup><mi>C</mi><mrow><mo>−</mo><mn>0.054</mn></mrow></msup></mrow><annotation encoding="application/x-tex">2.608 \times C^{-0.054}</annotation></semantics></math></span></td>
+<td>100%</td>
+</tr>
+</tbody></table>
+</div><p>两个指数几乎相同，说明两条曲线的形状一致，差距体现在系数上：Muon 整条曲线往下平移。这也是「约两倍计算效率」这个说法的来源。</p>
+<h2 id="section-7">证据二：同架构同 token 的正面对照</h2>
+<p>比缩放律更有说服力的是消融：同一个模型、同样的 token 数，只换优化器。作者训练了 Moonlight（Muon）与 Moonlight-A（AdamW），在 1.2 万亿 token 的中间检查点上对比：</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="数据表格，可横向滚动"><table>
+<thead>
+<tr>
+<th>基准</th>
+<th>Moonlight-A（AdamW）</th>
+<th>Moonlight（Muon）</th>
+<th>差值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MMLU</td>
+<td>60.2</td>
+<td>60.4</td>
+<td>+0.2</td>
+</tr>
+<tr>
+<td>MMLU-pro</td>
+<td>26.8</td>
+<td>28.1</td>
+<td>+1.3</td>
+</tr>
+<tr>
+<td>BBH</td>
+<td>45.3</td>
+<td>43.2</td>
+<td>−2.1</td>
+</tr>
+<tr>
+<td>TriviaQA</td>
+<td>57.4</td>
+<td>58.1</td>
+<td>+0.7</td>
+</tr>
+<tr>
+<td>HumanEval</td>
+<td>29.3</td>
+<td>37.2</td>
+<td>+7.9</td>
+</tr>
+<tr>
+<td>MBPP</td>
+<td>49.2</td>
+<td>52.9</td>
+<td>+3.7</td>
+</tr>
+<tr>
+<td>GSM8K</td>
+<td>43.8</td>
+<td>45.0</td>
+<td>+1.2</td>
+</tr>
+<tr>
+<td>MATH</td>
+<td>16.1</td>
+<td>19.8</td>
+<td>+3.7</td>
+</tr>
+<tr>
+<td>CMath</td>
+<td>57.8</td>
+<td>60.2</td>
+<td>+2.4</td>
+</tr>
+<tr>
+<td>C-Eval</td>
+<td>57.2</td>
+<td>59.9</td>
+<td>+2.7</td>
+</tr>
+<tr>
+<td>CMMLU</td>
+<td>58.2</td>
+<td>58.8</td>
+<td>+0.6</td>
+</tr>
+</tbody></table>
+</div><p>这张表最该被引用的地方，恰恰是它没赢的那两行：MMLU 基本打平，BBH 输了 2.1 分。收益集中在代码与数学，HumanEval 一口气涨了 7.9 分。作者自己的说法是「鼓励社区进一步研究这一现象」，也就是他们也没有确切的解释。</p>
+<p>我的猜测是，代码与数学更依赖「同时把许多弱方向学好」，而这正是正交化在做的事；BBH 这类任务更依赖少数强特征的组合，正交化反而抹平了优势。但这只是猜测，原文没有提供证据。</p>
+<h2 id="section-8">证据三：奇异谱确实变平了</h2>
+<p>为了让「更新方向更多样」这个说法可测量，作者用了 SVD 熵：把奇异值平方后归一化成概率分布，再算香农熵并除以 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>log</mi><mo>⁡</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">\log n</annotation></semantics></math></span>。</p>
+<div class="math-block" tabindex="0" role="region" aria-label="数学公式，可横向滚动"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>H</mi><mo stretchy="false">(</mo><mi>σ</mi><mo stretchy="false">)</mo><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mrow><mi>log</mi><mo>⁡</mo><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>p</mi><mi>i</mi></msub><mi>log</mi><mo>⁡</mo><msub><mi>p</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>p</mi><mi>i</mi></msub><mo>=</mo><mfrac><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>σ</mi><mi>j</mi><mn>2</mn></msubsup></mrow></mfrac></mrow><annotation encoding="application/x-tex">H(\sigma) = -\frac{1}{\log n}\sum_{i=1}^{n} p_{i}\log p_{i}, \qquad p_{i} = \frac{\sigma_{i}^{2}}{\sum_{j}\sigma_{j}^{2}}</annotation></semantics></math></span></div>
+<p>全部奇异值相等时熵为 1，只有一个非零值时熵为 0。作者按注意力 Q/O、注意力 K/V、专家、共享专家、路由器、稠密层分成六组，逐检查点比较，结论是 Muon 全线高于 AdamW，其中路由器权重的差距最明显。</p>
+<p>这个结果有两层含义。表面上它验证了直觉；更深一层，它提示 MoE 架构可能从 Muon 中获益更多——专家路由的权重如果被少数方向主导，负载均衡和专家分工都会受影响。</p>
+<h2 id="section-9">没解决的问题</h2>
+<p>作者在 SFT 上的消融给了一个不太好看的结论：Muon 的收益主要发生在预训练阶段。用 Qwen2.5-7B 做对照，Muon 微调和 Adam 微调基本打平，个别指标还略低（GSM8K 85.8 对 89.8）。更麻烦的是预训练与微调优化器不匹配的现象：AdamW 预训练的模型改用 Muon 微调、或者反过来，表现都会变差。作者把它列为需要理论研究的开放问题。</p>
+<p>另一个伏笔在训练稳定性附录里。作者记录了最大注意力 logits 在训练初期会升到 100 以上，但当时判断「占比很低、会自行回落，因此可控」。半年后的 K2 技术报告证明，这个现象在万亿参数规模上会升级成必须显式处理的不稳定源，也就是后来的 QK-Clip。</p>
+<h2 id="section-10">我的判断</h2>
+<p>这篇报告的价值不在 Muon 本身，而在它示范了一种做法：把一个「看起来更优雅」的优化器拆成可测量的工程问题，逐项给出补丁和对照。</p>
+<p>如果说它有什么可被质疑的地方，我觉得有三处。第一，所有实验都在自家数据和自家架构上完成，外部复现的难度不低。第二，1.2 万亿 token 的对照只做到中间检查点，完整训练后的差距没有被单独报告。第三，收益不均匀这件事被轻描淡写地带过了，而它恰恰决定了该不该用。</p>
+<h2 id="section-11">来源</h2>
+<ol>
+<li>Jingyuan Liu、Jianlin Su 等，<a href="https://arxiv.org/abs/2502.16982">Muon is Scalable for LLM Training</a>，arXiv:2502.16982，2025 年 2 月。</li>
+<li>Keller Jordan 等，<a href="https://kellerjordan.github.io/posts/muon/">Muon: An optimizer for hidden layers in neural networks</a>，2024 年 12 月。</li>
+<li>Kimi Team，<a href="https://arxiv.org/abs/2507.20534">Kimi K2: Open Agentic Intelligence</a>，arXiv:2507.20534，2025 年 7 月。</li>
+</ol>
+<p>本文为对上述材料的独立解读，不是原文的逐段翻译；公式与数据取自原文并标注出处，图表与判断为本文组织。原文版权归原作者所有。</p>
+<div class="article-end"><p>感谢阅读。</p><div class="tags"><a href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%90%8E%E8%AE%AD%E7%BB%83/"># 大模型后训练</a><a href="/tags/%E4%BC%98%E5%8C%96%E5%99%A8/"># 优化器</a><a href="/tags/%E5%A4%96%E6%96%87%E7%B2%BE%E8%AF%BB/"># 外文精读</a></div><a href="/articles/">← 返回文章列表</a><button class="print-button" type="button">打印或保存 PDF</button></div></article></div><a class="back-top" href="#main" aria-label="返回页首">↑</a></main><footer class="site-footer"><p>© 2026 余亚雄<span>保持好奇，认真记录。</span></p><div><a href="/feed.xml">RSS</a><a href="https://github.com/yuyaxiong/yuyaxiong.github.io">GitHub</a><a href="/about/">关于本站</a></div></footer></body></html>
