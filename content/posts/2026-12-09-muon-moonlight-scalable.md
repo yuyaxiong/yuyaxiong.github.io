@@ -9,7 +9,7 @@
   "tags": ["大模型后训练", "优化器", "外文精读"],
   "description": "Kimi 的 Moonlight 报告回答了一个工程问题：Muon 在小模型上有效，放大到千亿 token 之后为什么变差，又该补什么。本文梳理它找到的两个病灶、三个补丁，以及支撑结论的三份证据。",
   "math": true,
-  "status": "published"
+  "status": "draft"
 }
 ---
 

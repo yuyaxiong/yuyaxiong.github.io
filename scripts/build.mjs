@@ -33,6 +33,12 @@ await page('/about/',{title:'关于本站',description:'关于本站：理解 AI
 <p>本站原创表达的版权归作者所有；引用资料和图片的权利归原权利人所有。未经许可不提供受版权保护作品的完整转载或完整译本。转载本站原创内容请先联系作者并保留来源。</p>
 <p>新文章可在 <a href="/articles/">全部文章</a> 或 <a href="/feed.xml">RSS</a> 查看。如有事实或数字错误，可在 <a href="https://github.com/yuyaxiong/yuyaxiong.github.io/issues">GitHub Issues</a> 提交勘误，并注明文章、段落和证据。</p>
 <h2>隐私</h2><p>${analyticsPrivacy(site)}站点托管服务可能记录访问日志，详见 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement">GitHub 隐私声明</a>。</p></div>`});
+const notes=[
+ {href:'/notes/muon-explained.html',title:'Muon 原理讲解',date:'2026.12',tag:'原文版',desc:'从奇异值与条件数讲起，拆解正交化更新、Moonlight 的三个补丁与 QK-Clip；含两张可交互示意图。'},
+ {href:'/notes/muon-paper.html',title:'Muon is Scalable for LLM Training · 全文精翻',date:'2026.12',tag:'翻译',desc:'arXiv:2502.16982 的完整中文译本，正文五节与附录 A–F、10 张表与 13 幅原图全部保留。'},
+ {href:'/notes/muon-blog.html',title:'Muon: An optimizer for hidden layers in neural networks · 全文精翻',date:'2026.12',tag:'翻译',desc:'Keller Jordan 原始博文的逐段直译，保留作者语气、公式推导与全部链接。'}
+];
+await page('/notes/',{title:'笔记',description:'保留原始排版的独立长页：Muon 优化器的原理讲解、论文精翻与博文精翻。',active:'notes',body:intro('NOTES','笔记','独立成页的长文，保留原稿排版：公式、图表与注释按原样呈现。')+notes.map(n=>`<article class="post-card"><div class="post-meta"><span>${n.tag}</span><span>${n.date}</span></div><h2><a href="${n.href}">${n.title}</a></h2><p>${n.desc}</p><div class="card-bottom"><div class="tags"><span>#优化器</span></div><a class="text-link" href="${n.href}" aria-label="阅读：${n.title}">阅读全文 <span aria-hidden="true">↗</span></a></div></article>`).join('')});
 for(const p of posts)await page(articlePath(p),{title:p.title,description:p.description,active:'articles',article:p,body:`<div class="reading-progress" aria-hidden="true"></div><header class="article-header"><a class="back-link" href="/articles/">← 全部文章</a><div class="post-meta"><a href="${categoryPath(p.category)}">${esc(p.category)}</a><span>${p.date.replaceAll('-','.')}</span><span>${p.minutes} 分钟阅读</span></div><h1>${esc(p.title)}</h1><p class="article-deck">${esc(p.description)}</p><div class="byline">${esc(p.author)}<span>更新于 ${p.updated.replaceAll('-','.')}</span></div></header><div class="article-layout"><aside>${toc(p.headings)}</aside><article class="prose">${p.html}<div class="article-end"><p>感谢阅读。</p><div class="tags">${p.tags.map(t=>`<a href="${tagPath(t)}"># ${esc(t)}</a>`).join('')}</div><a href="/articles/">← 返回文章列表</a><button class="print-button" type="button">打印或保存 PDF</button></div></article></div><a class="back-top" href="#main" aria-label="返回页首">↑</a>`});
 await page('/404.html',{title:'页面未找到',description:'页面可能已经移动。',body:intro('404','这页笔记没有找到。','可以返回首页，或在文章列表中继续查找。')+`<div class="error-actions"><a class="primary" href="/articles/">查找文章 →</a><a href="/">返回首页</a></div>`});
 const xml=s=>esc(s);const lastmod=posts[0]?.updated||'2026-10-21';
@@ -43,7 +49,7 @@ await writeFile(path.join(output,'.nojekyll'),'');
 // Mirror only files listed in our generated-file manifest into the Pages root.
 // Never recursively remove repository source folders or follow arbitrary paths.
 const manifestPath=path.join(root,'.pages-files.json');
-const allowed=f=>/^(?:favicon\.svg|index\.html|404\.html|feed\.xml|sitemap\.xml|robots\.txt|\.nojekyll|(?:assets|articles|categories|tags|topics|about)\/[^\\]+)$/.test(f)&&!f.split('/').includes('..');
+const allowed=f=>/^(?:favicon\.svg|index\.html|404\.html|feed\.xml|sitemap\.xml|robots\.txt|\.nojekyll|(?:assets|articles|categories|tags|topics|about|notes)\/[^\\]+)$/.test(f)&&!f.split('/').includes('..');
 async function collect(dir,prefix=''){let result=[];for(const entry of await readdir(dir,{withFileTypes:true})){const rel=prefix+entry.name;if(entry.isDirectory())result.push(...await collect(path.join(dir,entry.name),rel+'/'));else result.push(rel);}return result;}
 const generated=await collect(output);
 const previous=JSON.parse(await readFile(manifestPath,'utf8').catch(()=>'[]'));

@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kimi 的 Muon：给大一新生的原理课</title>
+<style>
+  :root{
+    --ink:#15171b;
+    --ink-2:#3d434d;
+    --muted:#6b7280;
+    --paper:#faf8f4;
+    --card:#ffffff;
+    --line:#e5e0d6;
+    --line-2:#efeae1;
+    --teal:#0f766e;
+    --teal-soft:#e6f2f0;
+    --amber:#b45309;
+    --amber-soft:#fbf0e2;
+    --blue:#1d4ed8;
+    --red:#b91c1c;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --serif:"Noto Serif SC","Source Han Serif SC",Georgia,"Songti SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);font-size:17px;line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px 120px}
+  /* ---------- hero ---------- */
+  header.hero{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);font-weight:600;margin:0 0 18px}
+  h1{font-family:var(--serif);font-size:clamp(30px,5vw,46px);line-height:1.25;margin:0 0 18px;font-weight:700;letter-spacing:-.01em}
+  .dek{font-size:18px;color:var(--ink-2);margin:0 0 26px;max-width:44em}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:12.5px;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 13px}
+  /* ---------- nav ---------- */
+  nav.toc{position:sticky;top:0;z-index:20;background:rgba(250,248,244,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin-bottom:44px}
+  nav.toc ul{display:flex;gap:22px;list-style:none;margin:0;padding:12px 0;overflow-x:auto;scrollbar-width:none}
+  nav.toc ul::-webkit-scrollbar{display:none}
+  nav.toc a{font-size:13.5px;color:var(--muted);text-decoration:none;white-space:nowrap;padding-bottom:2px;border-bottom:2px solid transparent}
+  nav.toc a:hover{color:var(--teal);border-bottom-color:var(--teal)}
+  /* ---------- sections ---------- */
+  section{margin:0 0 64px;scroll-margin-top:64px}
+  h2{font-family:var(--serif);font-size:28px;line-height:1.35;margin:0 0 8px;font-weight:700;letter-spacing:-.005em}
+  h2 .num{color:var(--teal);font-family:var(--sans);font-size:15px;font-weight:700;letter-spacing:.1em;display:block;margin-bottom:10px}
+  h3{font-size:19.5px;margin:38px 0 10px;font-weight:650;letter-spacing:-.005em}
+  h4{font-size:16px;margin:24px 0 6px;font-weight:650;color:var(--ink-2)}
+  p{margin:0 0 16px}
+  a{color:var(--teal)}
+  strong{font-weight:650}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fde8b8 62%);padding:0 2px}
+  ul,ol{margin:0 0 18px;padding-left:22px}
+  li{margin-bottom:9px}
+  li::marker{color:var(--teal)}
+  hr{border:0;border-top:1px solid var(--line);margin:44px 0}
+  /* ---------- tl;dr ---------- */
+  .tldr{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 26px 20px;box-shadow:0 1px 2px rgba(20,22,26,.04)}
+  .tldr h3{margin-top:22px;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .tldr ol{counter-reset:t;list-style:none;padding:0;margin:0}
+  .tldr li{counter-increment:t;position:relative;padding-left:38px;margin-bottom:14px;font-size:17px}
+  .tldr li::before{content:counter(t);position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;background:var(--teal-soft);color:var(--teal);font-size:12.5px;font-weight:700;display:grid;place-items:center}
+  /* ---------- map ---------- */
+  .map{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:26px 0 0}
+  .map a{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;text-decoration:none;color:inherit;transition:.15s}
+  .map a:hover{border-color:var(--teal);transform:translateY(-2px);box-shadow:0 6px 18px rgba(15,118,110,.09)}
+  .map .t{font-size:13px;color:var(--teal);font-weight:700;letter-spacing:.06em}
+  .map .d{font-size:14.5px;color:var(--ink-2);line-height:1.6;margin-top:6px}
+  /* ---------- callouts ---------- */
+  .box{border-radius:12px;padding:18px 22px;margin:24px 0;border:1px solid var(--line);background:var(--card)}
+  .box p:last-child{margin-bottom:0}
+  .box .label{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .box.key{background:var(--teal-soft);border-color:#cfe5e1}
+  .box.key .label{color:var(--teal)}
+  .box.warn{background:var(--amber-soft);border-color:#f0ddc4}
+  .box.warn .label{color:var(--amber)}
+  .box.plain{background:#f6f4ef;border-style:dashed}
+  .box.plain .label{color:var(--muted)}
+  /* ---------- math ---------- */
+  .math{font-family:"Cambria Math","Latin Modern Math",Georgia,var(--serif);font-style:italic;font-size:1.02em}
+  .eq{background:#fff;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:8px;padding:16px 20px;margin:20px 0;overflow-x:auto;font-family:"Cambria Math","Latin Modern Math",Georgia,var(--serif);font-style:italic;font-size:17.5px;line-height:2}
+  .eq .cap{display:block;font-family:var(--sans);font-style:normal;font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .eq .tag{float:right;font-family:var(--sans);font-style:normal;font-size:13px;color:var(--muted)}
+  .up{font-style:normal}
+  /* ---------- code ---------- */
+  pre{background:#1b1e24;color:#e6e6e6;border-radius:12px;padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.75;margin:20px 0}
+  code{font-family:var(--mono);font-size:.9em;background:#efece5;padding:1px 5px;border-radius:4px}
+  pre code{background:none;padding:0;font-size:inherit;color:inherit}
+  .c{color:#7c8598}.k{color:#c792ea}.s{color:#a5d6a7}.n{color:#ffcb6b}.f{color:#82aaff}
+  /* ---------- tables ---------- */
+  .tbl-wrap{overflow-x:auto;margin:22px 0;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line-2);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal}
+  thead th{background:#f4f1ea;font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-2)}
+  tbody tr:last-child td{border-bottom:0}
+  tr.hi td{background:#f0f7f5;font-weight:600}
+  .win{color:var(--teal);font-weight:700}
+  .lose{color:var(--red);font-weight:600}
+  .cap{font-size:13px;color:var(--muted);margin:-10px 0 24px}
+  /* ---------- demo panel ---------- */
+  .demo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px 18px;margin:26px 0}
+  .demo-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .demo-title{font-size:14.5px;font-weight:650}
+  .readout{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .readout b{color:var(--teal)}
+  canvas{width:100%;height:auto;display:block;margin:10px 0 4px;border-radius:8px;background:#fcfbf8}
+  .control{display:flex;align-items:center;gap:14px;margin-top:8px}
+  .control label{font-size:13px;color:var(--muted);min-width:110px}
+  input[type=range]{flex:1;accent-color:var(--teal)}
+  .legend{display:flex;gap:18px;font-size:12.5px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:1px}
+  /* ---------- pros/cons ---------- */
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:26px 0}
+  .pc>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .pc h4{margin:0 0 12px;font-size:15px;letter-spacing:.04em;text-transform:uppercase}
+  .pc ul{padding-left:18px;margin:0}
+  .pc li{font-size:15px;line-height:1.7;margin-bottom:10px}
+  .pc .good h4{color:var(--teal)}
+  .pc .bad h4{color:var(--amber)}
+  .pc .good{border-top:3px solid var(--teal)}
+  .pc .bad{border-top:3px solid var(--amber)}
+  @media(max-width:680px){.pc{grid-template-columns:1fr}}
+  /* ---------- glossary ---------- */
+  dl.gloss{margin:22px 0;border-top:1px solid var(--line)}
+  dl.gloss div{display:grid;grid-template-columns:170px 1fr;gap:18px;padding:14px 0;border-bottom:1px solid var(--line-2)}
+  dl.gloss dt{font-weight:650;font-size:15px}
+  dl.gloss dd{margin:0;font-size:15px;color:var(--ink-2)}
+  @media(max-width:680px){dl.gloss div{grid-template-columns:1fr;gap:2px}}
+  /* ---------- refs ---------- */
+  ol.refs{font-size:14.5px;color:var(--ink-2)}
+  ol.refs li{margin-bottom:12px}
+  ol.refs a{word-break:break-all}
+  /* ---------- quiz ---------- */
+  details.qa{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:12px 0}
+  details.qa summary{cursor:pointer;font-weight:650;font-size:15.5px;list-style:none}
+  details.qa summary::-webkit-details-marker{display:none}
+  details.qa summary::before{content:"Q ";color:var(--teal);font-weight:700}
+  details.qa p{margin:12px 0 0;font-size:15px;color:var(--ink-2);border-top:1px dashed var(--line);padding-top:12px}
+  footer{border-top:1px solid var(--line);padding-top:26px;font-size:13.5px;color:var(--muted)}
+</style>
+<meta name="description" content="Muon 原理讲解：正交化更新、牛顿-舒尔茨迭代、Moonlight 的三个补丁与 QK-Clip，含两张交互示意图。"><link rel="canonical" href="https://yuyaxiong.github.io/notes/muon-explained.html"></head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="kicker">优化器 · 一图讲清</p>
+  <h1>Kimi 的 Muon：<br>为什么敢把 AdamW 换掉</h1>
+  <p class="dek">2025 年，Moonshot 用 Muon 训完了 15.5 万亿 token，全程一次 loss spike 都没有。这篇笔记从大一微积分和线性代数的水平出发，讲清它的原理、Kimi 做的两处改造、怎么上手用、效果如何，以及它现在还差什么。</p>
+  <div class="chips">
+    <span class="chip">读者：刚入学</span>
+    <span class="chip">阅读：约 20 分钟</span>
+    <span class="chip">前置：奇异值知道个名字就够</span>
+    <span class="chip">含可交互演示</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <ul>
+    <li><a href="#tldr">先给结论</a></li>
+    <li><a href="#bg">1 背景</a></li>
+    <li><a href="#how">2 原理</a></li>
+    <li><a href="#moonlight">3 Moonlight 改造</a></li>
+    <li><a href="#clip">4 MuonClip</a></li>
+    <li><a href="#use">5 怎么用</a></li>
+    <li><a href="#result">6 效果</a></li>
+    <li><a href="#pc">7 优缺点</a></li>
+    <li><a href="#gloss">术语表</a></li>
+  </ul>
+</nav>
+
+<section id="tldr">
+  <div class="tldr">
+    <h3>四句话版本</h3>
+    <ol>
+      <li><strong>Muon 不改方向，只改步长。</strong>它拿到带动量的梯度后，先把更新矩阵“掰正”（正交化），再乘学习率去更新权重。</li>
+      <li><strong>“掰正”的意思是让所有方向步子一样大。</strong>原始梯度几乎只在少数几个方向上很大；掰正之后，那些梯度的“小方向”也能分到同样大的位移。</li>
+      <li><strong>Kimi 做了两件事让它能上大模型。</strong>Moonlight 补了 weight decay 和步长对齐，让 Muon 直接复用 AdamW 的超参；K2 加了 QK-Clip，压住注意力 logits，换来 15.5T token 零 spike。</li>
+      <li><strong>代价有，但不大。</strong>Muon 只对二维权重生效，额外算力约 1%，分布式要一次全量 gather；收益集中在大模型、大 batch、长训练上。</li>
+    </ol>
+  </div>
+
+  <div class="map">
+    <a href="#bg"><div class="t">01 · 背景</div><div class="d">AdamW 统治了十年，它到底假设了什么，又在哪里不成立。</div></a>
+    <a href="#how"><div class="t">02 · 原理</div><div class="d">奇异值、正交化、Newton-Schulz 迭代，以及“谱范数最速下降”。</div></a>
+    <a href="#moonlight"><div class="t">03 · 工程一</div><div class="d">weight decay、步长对齐、分布式实现，三件让 Muon 能规模化的补丁。</div></a>
+    <a href="#clip"><div class="t">04 · 工程二</div><div class="d">QK-Clip 怎么在一步之内把爆掉的注意力 logits 按回去。</div></a>
+    <a href="#result"><div class="t">05 · 效果</div><div class="d">52% 的 FLOPs、2 倍计算效率，以及那些“没赢”的指标。</div></a>
+    <a href="#pc"><div class="t">06 · 优缺点</div><div class="d">该不该在你的项目里换掉 AdamW。</div></a>
+  </div>
+</section>
+
+<!-- ============ 1 背景 ============ -->
+<section id="bg">
+  <h2><span class="num">01 · 背景</span>优化器只决定一件事：这一步走多远</h2>
+
+  <p>训练神经网络的过程，就是反复做一件事：看当前参数下的损失，算梯度，然后改参数。梯度告诉你“往哪个方向走能让损失下降”，优化器负责回答第二个问题：“走多远”。</p>
+
+  <p>最朴素的答案是 SGD：<span class="math">W ← W − ηG</span>。这里 <span class="math">G</span> 是梯度，<span class="math">η</span> 是学习率。问题在于，神经网络里不同层的梯度尺度能差好几个数量级，用一个 <span class="math">η</span> 照顾不过来：调大一点，某些层直接崩；调小一点，另一些层几乎不动。</p>
+
+  <h3>Adam 的解法：把每个元素单独归一化</h3>
+
+  <p>Adam 和它的改进版 AdamW 换了个思路：不共用学习率，而是给每个参数元素单独算一个“最近这段时间梯度大概多大”，然后除以它。于是每个元素的更新幅度都大致等于 <span class="math">η</span>，训练对尺度不再敏感。这个设计极其成功，从 2015 年到现在，几乎所有大模型都是用 AdamW 训出来的。</p>
+
+  <p>但 Adam 有一个隐含的假设：<strong>它把权重矩阵当成一堆互相独立的数字。</strong>而实际上，一层的权重是一个线性映射：输入向量 <span class="math">x</span> 进来，输出 <span class="math">Wx</span> 出去。要衡量“这个映射被改了多少”，正确的尺子不是“每个元素改了多少”，而是“这个映射最多能把一个向量拉长多少倍”。后者在数学上叫<strong>算子范数</strong>，对矩阵来说就是<strong>谱范数</strong>，也就是最大的那个奇异值。</p>
+
+  <div class="box plain">
+    <span class="label">先补一个概念</span>
+    <p><strong>奇异值</strong>：任意矩阵 <span class="math">W</span> 都能分解成 <span class="math">W = UΣVᵀ</span>，其中 <span class="math">Σ</span> 是对角矩阵，对角线上的数 <span class="math">σ₁ ≥ σ₂ ≥ … ≥ 0</span> 就是奇异值。它们描述 <span class="math">W</span> 在各个“方向”上把向量拉伸了多少倍。最大的 <span class="math">σ</span> 就是谱范数，最大除以最小就是<strong>条件数</strong>——条件数越大，说明这个矩阵把不同方向拉伸得越不均匀。</p>
+  </div>
+
+  <p>关键在于：<strong>梯度的条件数通常非常大。</strong>Keller Jordan 在提出 Muon 的那篇博客里说得很直白：他手动检查过 transformer 里二维参数的更新矩阵，发现它们“几乎是低秩的”，所有神经元的更新被少数几个方向主导。</p>
+
+  <p>为什么会这样？想象一个 1000×1000 的权重矩阵，它有 1000 个方向。梯度可能在其中 3 到 5 个方向上特别大，其余方向接近 0。Adam 的做法是让每个<em>元素</em>走一样远，可这样做的结果仍然是那几个大方向主导了整体位移——小方向上虽然也有更新，但相对位移还是微不足道。而那些小方向，恰恰可能是模型还没学会的东西。</p>
+
+  <div class="box key">
+    <span class="label">一句话记住</span>
+    <p>Adam 在“元素坐标”下做最速下降，Muon 在“矩阵作为算子”的坐标下做最速下降。约束的范数变了，走出来的路就不一样。</p>
+  </div>
+</section>
+
+<!-- ============ 2 原理 ============ -->
+<section id="how">
+  <h2><span class="num">02 · 原理</span>把更新矩阵“掰正”</h2>
+
+  <p>Muon 的全名是 <em>MomentUm Orthogonalized by Newton-Schulz</em>：用 Newton-Schulz 迭代做正交化的动量法。名字里三个词，正好对应它的三步。</p>
+
+  <h3>2.1 第一步：攒动量</h3>
+  <p>和 SGD 动量一样，先把最近若干步的梯度做指数滑动平均，得到 <span class="math">M</span>。这一步没有任何新鲜东西，作用是压住单步梯度的噪声。</p>
+
+  <h3>2.2 第二步：正交化</h3>
+  <p>设 <span class="math">M</span> 的奇异值分解是 <span class="math">M = UΣVᵀ</span>。正交化就是把它替换成 <span class="math">UVᵀ</span>——相当于把 <span class="math">Σ</span> 里所有奇异值统统改成 1。</p>
+
+  <p>换个说法：<span class="math">UVᵀ</span> 是所有“半正交矩阵”里离 <span class="math">M</span> 最近的那个（在 Frobenius 范数意义下）。所以这个操作不是在乱改，而是把一个“被少数方向拉扯变形”的更新，投影到“所有方向权重相等”的集合上。</p>
+
+  <div class="eq">
+    Ortho(M) = arg min<sub>O</sub> { ‖O − M‖<sub>F</sub> : OᵀO = I 或 OOᵀ = I } = UVᵀ
+    <span class="cap">正交化 = 保留方向（奇异向量），把强度（奇异值）全部拉平到 1。</span>
+  </div>
+
+  <p>这样做的直接后果有两个。第一，<strong>均衡</strong>：原本强度相差几百倍的方向，现在一步走一样远，罕见方向获得了和主导方向相同的位移速度。第二，<strong>尺度固定</strong>：正交矩阵的谱范数恒等于 1，所以每一步对输入的最大拉伸都是固定的，学习率的含义变得清晰而稳定——不需要再靠 Adam 那种逐元素自适应去救。</p>
+
+  <h3>2.3 第三步：怎么“掰”才便宜</h3>
+
+  <p>正规做法是算 SVD，但 <span class="math">n×n</span> 矩阵的 SVD 是 <span class="math">O(n³)</span> 的，还要在 GPU 上做，太慢。Muon 用<strong>牛顿-舒尔茨迭代</strong>（Newton-Schulz iteration）来逼近，核心是一个五次多项式：</p>
+
+  <div class="eq">
+    X<sub>0</sub> = M / ‖M‖<sub>F</sub><br>
+    X<sub>k+1</sub> = a·X<sub>k</sub> + b·(X<sub>k</sub>X<sub>k</sub>ᵀ)X<sub>k</sub> + c·(X<sub>k</sub>X<sub>k</sub>ᵀ)²X<sub>k</sub>
+    <span class="cap">a = 3.4445，b = −4.7750，c = 2.0315；通常只跑 5 步，全程 bf16。</span>
+  </div>
+
+  <p>为什么这个式子能把奇异值推到 1？把 <span class="math">X = UΣVᵀ</span> 代进去，会发现问题完全解耦到每个奇异值上：每个 <span class="math">σ</span> 各自按同一个标量函数 <span class="math">φ(σ) = aσ + bσ³ + cσ⁵</span> 迭代，迭代 <span class="math">N</span> 步就是 <span class="math">φ</span> 复合 <span class="math">N</span> 次。只要初始 <span class="math">σ</span> 都落在 <span class="math">[0,1]</span>（这就是先除以 Frobenius 范数的原因），并且 <span class="math">φ</span> 在 1 附近有一个把附近的值吸过去的不动点，迭代就会收敛到 <span class="math">UVᵀ</span>。</p>
+
+  <p>系数 <span class="math">(3.4445, −4.7750, 2.0315)</span> 不是随便写的。因为 <span class="math">φ′(0) = a</span>，<span class="math">a</span> 越大，小奇异值收敛得越快；同时要保证迭代后所有值都落在 <span class="math">[0.7, 1.3]</span> 这个带子里。实验发现，精度只到 ±30% 完全不影响 loss 曲线——所以可以放心用一组“跑得快但不太准”的系数。下面这个演示就是这个过程的真实现象。</p>
+
+  <div class="demo">
+    <div class="demo-head">
+      <div class="demo-title">交互演示：正交化把奇异值谱拉平</div>
+      <div class="readout">条件数 <b id="cond">—</b></div>
+    </div>
+    <canvas id="spec" width="800" height="280"></canvas>
+    <div class="control">
+      <label for="steps">迭代步数 N = <span id="nv">0</span></label>
+      <input id="steps" type="range" min="0" max="8" step="1" value="0">
+    </div>
+    <div class="legend">
+      <span><i style="background:#c9d4e8"></i>原始更新矩阵的奇异值（对数尺度）</span>
+      <span><i style="background:#0f766e"></i>迭代后的奇异值</span>
+      <span><i style="background:#d8d2c6"></i>1.0 参考线</span>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin:10px 0 0">拖动滑块，观察 48 个奇异值如何从相差 527 倍（条件数 527:1）收敛到 0.68–1.20 的窄带（条件数 1.7:1）。注意它们并不精确等于 1——系数是为速度优化的，允许 ±30% 误差，而这个误差对训练没有影响。</p>
+  </div>
+
+  <h3>2.4 理论视角：不同的约束范数，不同的算法</h3>
+
+  <p>Bernstein 和 Newhouse 在《Old Optimizer, New Norm》里给了一个统一框架：所有梯度方法都可以看成“在某个范数约束下走最速下降的一步”。约束用什么范数，就得到什么算法。</p>
+
+  <ul>
+    <li><strong>Adam</strong> 对应一种逐元素的、动态调整的范数（max-of-max norm）。它的约束是“每个元素最多改多少”。</li>
+    <li><strong>Muon</strong> 对应<strong>谱范数</strong>（Schatten-∞）。它的约束是“这个线性映射最多能把向量拉长多少倍”。</li>
+  </ul>
+
+  <p>为什么谱范数更合理？因为权重是作用在输入空间上的算子，而输入空间在局部是欧氏的（普通欧几里得几何）。衡量一个算子“把东西挪了多远”，天然应该用算子范数，而不是逐元素范数。这就是 Muon 在理论上“更对”的地方。</p>
+
+  <p>顺带一个漂亮的结论：Shampoo 优化器如果去掉预条件子的累积，更新恰好就是 <span class="math">UVᵀ</span>。所以 Muon 可以理解成“带动量、且不做累积的瞬时 Shampoo”——用五次多项式迭代换掉了昂贵的逆四次根。</p>
+
+  <div class="box plain">
+    <span class="label">历史小注</span>
+    <p>正交化梯度这件事不是 2024 年才有的。Carlson 等人在 2015 年就提出过 stochastic spectral descent，Tuddenham 等人在 2022 年做过 Orthogonal-SGDM。差别在于：他们都用 SVD 近似，而且没有动量。Muon 的两个关键改动是<strong>把动量放到正交化之前</strong>，以及<strong>用能在 bf16 下稳定跑的五次迭代代替 SVD</strong>。</p>
+  </div>
+</section>
+
+<!-- ============ 3 Moonlight ============ -->
+<section id="moonlight">
+  <h2><span class="num">03 · 工程一</span>Moonlight：让 Muon 在千亿 token 上不作妖</h2>
+
+  <p>Keller Jordan 在博客结尾列了三个自己也不知道答案的问题：Muon 能不能扩到 200 亿参数以上、NS 迭代能不能在集群上分布式地算、它是不是只对预训练有效。Moonlight（arXiv 2502.16982）就是 Moonshot 对这三个问题的回答，也是 Kimi 第一次正式把 Muon 用在中大规模训练上。</p>
+
+  <p>他们的结论很干脆：<strong>原始 Muon 直接放大规模会变差</strong>。原因有两个，修法也有两个。</p>
+
+  <h3>3.1 补丁一：加 weight decay</h3>
+
+  <p>原始 Muon 的更新式里没有 weight decay。小模型上没人在意，但放大之后，权重本身和每层输出的 RMS 会一路涨，最后超出 bf16 能精确表示的范围。数值一开始失真，模型表现就跟着掉。</p>
+
+  <p>修法是把 AdamW 那一套搬过来，加一个 <span class="math">λW</span> 项：</p>
+
+  <div class="eq">
+    W<sub>t</sub> = W<sub>t−1</sub> − η<sub>t</sub>( O<sub>t</sub> + λW<sub>t−1</sub> )<span class="tag">(3)</span>
+    <span class="cap">O<sub>t</sub> 是正交化后的更新，λ 是 weight decay 系数（Moonlight 用 0.1）。</span>
+  </div>
+
+  <p>他们跑了对照实验：800M 参数、100B token（大约是 compute-optimal 的 5 倍，属于“过训练”区间）。结果很有意思——<strong>不加 weight decay 的 Muon 前期收敛更快，但后期被反超。</strong>加了 weight decay 的版本同时赢过原版 Muon 和 AdamW。这解释了一个流传很广的观察：Muon 在小规模、短训练上优势不明显，甚至有时打平，因为它的问题要训久了才暴露。</p>
+
+  <h3>3.2 补丁二：让不同形状的矩阵步长一致</h3>
+
+  <p>这是整个 Moonlight 里最实用的一条。先看一个引理：</p>
+
+  <div class="box key">
+    <span class="label">引理 1</span>
+    <p>对一个形状为 <span class="math">[A, B]</span> 的满秩矩阵参数，Muon 更新的理论 RMS 是 <span class="math">√(1/max(A,B))</span>。</p>
+  </div>
+
+  <p>直觉是：正交化之后，矩阵的“总能量”被摊到 <span class="math">max(A,B)</span> 个奇异值上，每个都是 1，所以每个元素的均方根自然按 <span class="math">1/√max(A,B)</span> 缩小。这意味着<strong>形状不同，实际步长就不同</strong>，而且差异随规模放大：</p>
+
+  <ul>
+    <li>MLP 那种 <span class="math">[H, 4H]</span> 的大矩阵，<span class="math">max(A,B)</span> 很大，更新被压得太小，学不动；</li>
+    <li>把 GQA 或 MLA 里每个 KV head 单独当参数时，<span class="math">max(A,B)</span> 很小，更新被放得太大，直接训崩。</li>
+  </ul>
+
+  <p>修法是给每个矩阵乘上 <span class="math">√max(A,B)</span> 把形状影响抵消掉，再乘 0.2 把整体 RMS 对到 AdamW 的水平（实测 AdamW 的更新 RMS 通常在 0.2 到 0.4 之间）：</p>
+
+  <div class="eq">
+    W<sub>t</sub> = W<sub>t−1</sub> − η<sub>t</sub>( 0.2 · O<sub>t</sub> · √max(A,B) + λW<sub>t−1</sub> )<span class="tag">(4)</span>
+    <span class="cap">乘 √max(A,B) 消除形状差异，乘 0.2 对齐 AdamW 的更新幅度。</span>
+  </div>
+
+  <p>这一步的价值不只是“更稳”，而是<strong>让 Muon 可以直接复用 AdamW 调好的学习率和 weight decay</strong>。对一个已经有一堆 AdamW 超参经验的团队，这意味着换优化器的迁移成本接近零。他们对比了三种做法（只对齐到 AdamW、直接归一化到 RMS=0.2、按形状缩放学习率），最终选第三种，因为它最便宜——不需要额外算 RMS，只用一个形状常数。</p>
+
+  <h3>3.3 补丁三：分布式</h3>
+
+  <p>这里有个不显眼但致命的实现问题。AdamW 的更新是逐元素的，所以 ZeRO-1 可以把优化器状态切碎分到各张卡上，每张卡只算自己那一份。但 Muon 需要<strong>完整的矩阵</strong>才能做 NS 迭代——切碎就没法正交化了。</p>
+
+  <p>解法叫 Distributed Muon：照旧用 ZeRO-1 切分动量和主权重，但多做两步——先把各卡的梯度分片 gather 成完整矩阵，算完 NS 之后，只保留本地对应的那一块去更新参数，其余丢掉。收益是实打实的：</p>
+
+  <ul>
+    <li><strong>显存</strong>：Muon 只需要一份动量，AdamW 需要两份（一阶 + 二阶矩），优化器状态直接减半；</li>
+    <li><strong>通信</strong>：多出来的 gather 只针对本地分片，且 NS 可以在 bf16 下算，整体通信量是 AdamW 的 1 到 1.25 倍；</li>
+    <li><strong>延迟</strong>：优化器本身只占总步时的 1% 到 3%，NS 只要 5 步，实际训练中“没有可感知的延迟开销”。</li>
+  </ul>
+
+  <p>其余超参：NS 迭代 5 步（他们试过 10 步，正交化更准但效果没有更好），动量 0.95，实践中用 Nesterov 形式略优。</p>
+</section>
+
+<!-- ============ 4 MuonClip ============ -->
+<section id="clip">
+  <h2><span class="num">04 · 工程二</span>MuonClip：把爆掉的注意力 logits 按回去</h2>
+
+  <p>Moonlight 停在 160 亿参数。往 1 万亿走的时候，K2 团队撞上了新问题：<strong>注意力 logits 爆炸</strong>。这里 logits 指的是 softmax 之前那一串 <span class="math">Q·Kᵀ/√d</span> 的数值。它们一大，softmax 就退化成 one-hot，梯度几乎消失，训练要么卡住要么直接发散。</p>
+
+  <p>Muon 让这件事更容易发生。原因不难猜：正交化把更新里所有方向都放大到同一量级，包括那些本来很小、但正好落在“让 Q 和 K 对齐得更紧”方向上的分量。AdamW 会把这些小方向继续压着，Muon 不会。</p>
+
+  <p>他们在一个 9B 激活 / 53B 总参数的 MoE 上验证了这一点：用原版 Muon，最大 logits 很快冲到 1000 以上。这个量级基本等于“训练随时可能炸”。</p>
+
+  <h3>4.1 为什么现成的办法都不行</h3>
+
+  <ul>
+    <li><strong>logit soft-cap</strong>：在 softmax 前把 logits 截断。问题是 <span class="math">Q·Kᵀ</span> 的点积在截断之前就已经算完了，数值该溢出还是溢出。</li>
+    <li><strong>QK-Norm</strong>：对 Q 和 K 做归一化，这是当下最常见的稳定手段。但 K2 用的是 MLA（多头潜在注意力），它的 K 矩阵在推理时并不显式存在，没法直接归一化。</li>
+  </ul>
+
+  <h3>4.2 QK-Clip 的做法</h3>
+
+  <p>思路很朴素：<strong>不改前向，改权重。</strong>每一步优化器更新完权重之后，回头检查这一批数据里每个注意力头的最大 logit。如果超过阈值 <span class="math">τ</span>，就把这个头的 <span class="math">W<sub>q</sub></span> 和 <span class="math">W<sub>k</sub></span> 一起乘一个小系数缩回去。</p>
+
+  <div class="eq">
+    S<sup>h</sup><sub>max</sub> = (1/√d) · max<sub>X∈B</sub> max<sub>i,j</sub> Q<sup>h</sup><sub>i</sub> K<sup>h⊤</sup><sub>j</sub><br><br>
+    γ<sub>h</sub> = min(1, τ / S<sup>h</sup><sub>max</sub>) &nbsp;&nbsp;→&nbsp;&nbsp; W<sup>h</sup><sub>q</sub> ← γ<sub>h</sub><sup>α</sup> W<sup>h</sup><sub>q</sub>, &nbsp; W<sup>h</sup><sub>k</sub> ← γ<sub>h</sub><sup>1−α</sup> W<sup>h</sup><sub>k</sub>
+    <span class="cap">α = 0.5 表示 Q 和 K 各承担一半缩放；实际实现里按头独立裁剪，不是全局统一裁。</span>
+  </div>
+
+  <p>三个细节决定了它好不好用。</p>
+
+  <p><strong>第一，它不干预当步的计算。</strong>前向和反向都已经算完了，QK-Clip 只是拿最大 logit 当“信号”，判断这个头长得多快，然后把权重往回拉一点。所以它更像一个刹车，而不是一个限幅器。</p>
+
+  <p><strong>第二，按头裁剪，不是全局。</strong>实践中只有一小部分头的 logits 会爆。全局统一裁会把没问题的头也一起压小，那是白白损伤模型容量。</p>
+
+  <p><strong>第三，MLA 只裁“独享”的分量。</strong>MLA 的 Q、K 各分成两部分：每个头独享的 <span class="math">q<sup>C</sup>, k<sup>C</sup></span> 和所有头共享的旋转部分 <span class="math">q<sup>R</sup>, k<sup>R</sup></span>。裁剪时 <span class="math">q<sup>C</sup>, k<sup>C</sup></span> 各乘 <span class="math">√γ</span>，<span class="math">q<sup>R</sup></span> 乘 <span class="math">γ</span>，而 <strong><span class="math">k<sup>R</sup></span> 完全不动</strong>——它被所有头共享，动它等于动了别的头。</p>
+
+  <div class="demo">
+    <div class="demo-head">
+      <div class="demo-title">示意图：最大注意力 logits 在整个训练过程中的走向</div>
+      <div class="readout">阈值 τ = <b>100</b></div>
+    </div>
+    <canvas id="logits" width="800" height="300"></canvas>
+    <div class="legend">
+      <span><i style="background:#b91c1c"></i>原版 Muon：迅速突破 1000</span>
+      <span><i style="background:#0f766e"></i>MuonClip：先被压在 100，约 30% 进度后自然回落</span>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin:10px 0 0">图为按论文描述重绘的示意曲线，非原始数据。注意蓝线的“台阶”形状：它不是被强行一直在 100，而是训练自己学会了不需要那么大的 logits。</p>
+  </div>
+
+  <h3>4.3 实际发生了什么</h3>
+
+  <p>K2 用 <span class="math">τ = 100</span> 训完 15.5T token。论文给的数字是：</p>
+  <ul>
+    <li>前 70000 步里，<strong>12.7% 的注意力头</strong>至少触发过一次 QK-Clip；</li>
+    <li>70000 步之后，所有头的 <span class="math">S<sub>max</sub></span> 都自己降到了 100 以下，QK-Clip <strong>自动失效</strong>；</li>
+    <li>全程 loss 曲线平滑，<strong>零 loss spike</strong>。</li>
+  </ul>
+
+  <p>这也是它被称为“最小干预”的原因：需要时才开，训练稳住后自己关掉。附录里他们还做了更激进的对照——0.5B/3B 的小模型，用 <span class="math">τ = 30</span> 一路硬裁，loss 曲线几乎没差别，下游指标也没有统计显著的退化。这条证据很重要，它说明 QK-Clip 不是“用模型质量换稳定”。</p>
+
+  <div class="box key">
+    <span class="label">所以 MuonClip 是什么</span>
+    <p>它不是新算法，是三个东西打包成一个优化器：<strong>Muon（含 weight decay 和 RMS 对齐）+ QK-Clip</strong>。K2 论文里的 Algorithm 1 就是这两段循环：先对每个二维权重做 Muon 更新，再对每个注意力头检查并裁剪。</p>
+  </div>
+</section>
+
+<!-- ============ 5 怎么用 ============ -->
+<section id="use">
+  <h2><span class="num">05 · 怎么用</span>如果你明天就要在自己的项目里试</h2>
+
+  <p>好消息是，Muon 的核心只有十几行。坏消息是，坑都在细节里。先给一个能跑的最小实现（为了可读性省略了分布式和 Nesterov）：</p>
+
+<pre><code><span class="c"># 只给二维隐藏层用 Muon；embedding、LM head、norm、bias 仍然交给 AdamW</span>
+<span class="k">def</span> <span class="f">newton_schulz5</span>(G, steps=<span class="n">5</span>, eps=<span class="n">1e-7</span>):
+    a, b, c = <span class="n">3.4445</span>, <span class="n">-4.7750</span>, <span class="n">2.0315</span>
+    X = G.<span class="f">bfloat16</span>()
+    X = X / (X.<span class="f">norm</span>() + eps)          <span class="c"># 奇异值压到 [0,1]</span>
+    <span class="k">if</span> G.size(<span class="n">0</span>) &gt; G.size(<span class="n">1</span>): X = X.T   <span class="c"># 让 m &lt;= n，省一半算力</span>
+    <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(steps):
+        A = X @ X.T
+        B = b * A + c * (A @ A)
+        X = a * X + B @ X
+    <span class="k">if</span> G.size(<span class="n">0</span>) &gt; G.size(<span class="n">1</span>): X = X.T
+    <span class="k">return</span> X
+
+<span class="k">def</span> <span class="f">muon_update</span>(W, G, M, lr, wd, momentum=<span class="n">0.95</span>):
+    M = momentum * M + G                        <span class="c"># 1. 动量</span>
+    O = <span class="f">newton_schulz5</span>(M)                       <span class="c"># 2. 正交化</span>
+    O = O * (<span class="n">0.2</span> * <span class="f">max</span>(W.shape) ** <span class="n">0.5</span>)          <span class="c"># 3. 对齐 AdamW 的 update RMS</span>
+    W = W - lr * (O + wd * W)                    <span class="c"># 4. 更新（weight decay 别忘）</span>
+    <span class="k">return</span> W, M
+</code></pre>
+
+  <h3>上手检查清单</h3>
+  <ol>
+    <li><strong>只做二维权重。</strong>一维参数（bias、norm 的 scale）和标量没有奇异值，交给 AdamW。</li>
+    <li><strong>embedding 和 LM head 用 AdamW。</strong>这一条是 Keller Jordan 明确强调的经验，虽然它们也是二维的。原因是这两层的优化动力学和隐藏层不同。</li>
+    <li><strong>Q、K、V 拆成三个矩阵分别做。</strong>大多数实现把它们拼成一个 <code>qkv_proj</code>，直接拼着做 Muon 效果更差。</li>
+    <li><strong>学习率直接沿用 AdamW 的值。</strong>这是对齐 update RMS 换来的好处。weight decay 从 0.1 起步。</li>
+    <li><strong>NS 用 bf16、5 步。</strong>用 fp32 是浪费；跑到 10 步也没有收益。</li>
+    <li><strong>大模型加稳定性护栏。</strong>要么 QK-Clip，要么至少盯着最大注意力 logits 这个指标。</li>
+    <li><strong>分布式要处理 gather。</strong>ZeRO-1 切片后，NS 之前必须把完整矩阵拼出来，否则算法就不对了。</li>
+  </ol>
+
+  <div class="box warn">
+    <span class="label">四个最常见的坑</span>
+    <p><strong>忘了 weight decay</strong>：短训练看不出问题，长训练后期权重 RMS 爆掉，效果反而不如 AdamW。</p>
+    <p><strong>没做 √max(A,B) 缩放</strong>：大矩阵学不动、小矩阵炸，而且现象很像“学习率没调好”，容易误诊。</p>
+    <p><strong>拿小模型小 batch 的结果下结论</strong>：这种设置下 Muon 经常只是和调好的 AdamW 打平。Muon 的收益随规模增长。</p>
+    <p><strong>和 AdamW 用同一套 warmup</strong>：前几百步 Muon 的更新幅度行为和 AdamW 不同，warmup 短了容易在开头就抖。</p>
+  </div>
+</section>
+
+<!-- ============ 6 效果 ============ -->
+<section id="result">
+  <h2><span class="num">06 · 效果</span>到底快了多少，赢在哪</h2>
+
+  <h3>6.1 缩放律：52% 的算力换同样的 loss</h3>
+
+  <p>Moonlight 做了一件很扎实的事：在 4 亿到 15 亿参数的稠密模型上，各自按 compute-optimal 配置训练，为 AdamW 做了完整的超参网格搜索（这一点很关键，绝大多数“新优化器打败 AdamW”的论文都死在没有好好调 baseline 上）。然后拟合缩放律：</p>
+
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>优化器</th><th>拟合曲线（8K 序列长度）</th><th>达到同等 loss 所需 FLOPs</th></tr></thead>
+    <tbody>
+      <tr><td>Muon</td><td>2.506 × C<sup>−0.052</sup></td><td class="win">约 52%</td></tr>
+      <tr><td>AdamW</td><td>2.608 × C<sup>−0.054</sup></td><td>100%（基准）</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">两条曲线的指数几乎一样（−0.052 对 −0.054），差别主要在系数上：Muon 的整条曲线往下平移了一段。换算过来就是约 2 倍的计算效率。</p>
+
+  <h3>6.2 同架构同 token 的直接对照</h3>
+
+  <p>最有说服力的是这张表：同一个 2.24B 激活 / 15.29B 总参数的 MoE，同样的 1.2T token，唯一的变量是优化器。</p>
+
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>基准（1.2T token 检查点）</th><th>AdamW 版</th><th>Muon 版</th><th>差值</th></tr></thead>
+    <tbody>
+      <tr><td>MMLU</td><td>60.2</td><td>60.4</td><td>+0.2</td></tr>
+      <tr><td>MMLU-pro</td><td>26.8</td><td class="win">28.1</td><td>+1.3</td></tr>
+      <tr><td>BBH</td><td class="win">45.3</td><td>43.2</td><td class="lose">−2.1</td></tr>
+      <tr><td>HumanEval</td><td>29.3</td><td class="win">37.2</td><td>+7.9</td></tr>
+      <tr><td>MBPP</td><td>49.2</td><td class="win">52.9</td><td>+3.7</td></tr>
+      <tr><td>GSM8K</td><td>43.8</td><td class="win">45.0</td><td>+1.2</td></tr>
+      <tr><td>MATH</td><td>16.1</td><td class="win">19.8</td><td>+3.7</td></tr>
+      <tr><td>CMath</td><td>57.8</td><td class="win">60.2</td><td>+2.4</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">数据来源：Moonlight 论文 Table 4。加粗为该项更优。</p>
+
+  <p>这张表值得仔细看，因为它<strong>不是全面胜利</strong>。MMLU 基本打平，BBH 还输了 2.1 分。真正的大幅提升集中在代码和数学：HumanEval +7.9，MATH +3.7。论文自己也提到了这个现象，并明确说“我们鼓励社区进一步研究为什么”。</p>
+
+  <p>诚实地说，这是整个 Muon 叙事里最需要保留态度的地方：<strong>收益是不均匀的</strong>，而“为什么偏偏是数学和代码”目前没有定论。可能的解释是这些任务更依赖“把多个弱方向同时学好”，而这正是正交化在做的事。但这只是猜测。</p>
+
+  <h3>6.3 训完之后的横向对比</h3>
+
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>模型</th><th>总/激活参数</th><th>训练 token</th><th>MMLU</th><th>MMLU-pro</th></tr></thead>
+    <tbody>
+      <tr><td>Llama3.2-3B（稠密）</td><td>2.81B / 2.81B</td><td>9T</td><td>54.7</td><td>25.0</td></tr>
+      <tr><td>Qwen2.5-3B（稠密）</td><td>2.77B / 2.77B</td><td>18T</td><td>65.6</td><td>34.6</td></tr>
+      <tr><td>DeepSeek-V2-Lite（MoE）</td><td>15.29B / 2.24B</td><td>5.7T</td><td>58.3</td><td>25.5</td></tr>
+      <tr class="hi"><td>Moonlight（MoE）</td><td>15.29B / 2.24B</td><td>5.7T</td><td class="win">70.0</td><td class="win">42.4</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">注意 DeepSeek-V2-Lite 和 Moonlight 是同架构同 token 数，只差优化器（以及少量数据差异）：MMLU 58.3 对 70.0。</p>
+
+  <h3>6.4 K2 这一关</h3>
+
+  <p>K2 是 1T 总参数、32B 激活的 MoE，15.5T token，全程用 MuonClip。最重要的数字不是某个 benchmark，而是<strong>“零 loss spike”</strong>——在这种规模上，一次没刹住的 spike 就够让几百万美元的训练重来。至于 SWE-bench Verified 65.8、Tau2-Bench 66.1 这些成绩，主要来自后训练（数据合成 + RL），不能全记在优化器账上。</p>
+
+  <h3>6.5 第三方的补充证据</h3>
+
+  <p>Essential AI 的《Practical Efficiency of Muon for Pretraining》补了一个 Moonlight 没测的角度：<strong>大 batch 下的数据效率</strong>。他们发现 Muon 在远超“临界 batch size”之后仍然保持数据效率，而 AdamW 会明显衰减。这个性质很适合大集群：batch 开大，步数变少，墙钟时间就短。他们还给了配套的 muP 超参迁移方案。</p>
+</section>
+
+<!-- ============ 7 优缺点 ============ -->
+<section id="pc">
+  <h2><span class="num">07 · 优缺点</span>该不该换</h2>
+
+  <div class="pc">
+    <div class="good">
+      <h4>优点</h4>
+      <ul>
+        <li><strong>算力效率约 2 倍。</strong>同等 loss 只需约 52% 的 FLOPs，是目前少数在“好好调过 baseline”的前提下仍站得住的优化器改进。</li>
+        <li><strong>显存省一半。</strong>只需要一份动量缓冲，AdamW 要两份。对显存吃紧的大模型训练是实打实的收益。</li>
+        <li><strong>超参可复用。</strong>做了 RMS 对齐之后，AdamW 调好的学习率和 weight decay 可以直接拿来用，迁移成本很低。</li>
+        <li><strong>大 batch 友好。</strong>超过临界 batch size 后仍保持数据效率，适合多卡集群把 batch 开大、步数压少。</li>
+        <li><strong>尺度含义清晰。</strong>每步的谱范数恒为 1，学习率就是“每步最多改变映射多少”，比 Adam 的逐元素自适应更容易推理。</li>
+        <li><strong>实现短。</strong>核心十几行，没有二阶矩阵、没有预条件子累积，调试和复现都容易。</li>
+      </ul>
+    </div>
+    <div class="bad">
+      <h4>缺点与限制</h4>
+      <ul>
+        <li><strong>只对二维参数生效。</strong>embedding、LM head、norm、bias 还得用 AdamW，一个模型里跑两套优化器，代码和状态管理都变复杂。</li>
+        <li><strong>有额外算力。</strong>NS 迭代的 FLOPs 约 <span class="math">T·m/B</span>（T 是迭代步数，m 是模型宽度，B 是 batch token 数）。典型配置下不到 1%，但 batch 小的时候会明显变大。</li>
+        <li><strong>串行延迟。</strong>优化器本身占总步时的 1%–3%，但它是每步末尾必须等的一段，不能和前后向完全重叠。</li>
+        <li><strong>分布式更难。</strong>ZeRO-1 切片后必须 gather 出完整矩阵，通信量升到 AdamW 的 1–1.25 倍，实现复杂度明显高于 AdamW。</li>
+        <li><strong>稳定性要额外护栏。</strong>Muon 比 AdamW 更容易让注意力 logits 爆炸，大模型上几乎必须配 QK-Clip 之类的机制。</li>
+        <li><strong>收益依赖规模。</strong>小模型、小 batch、短训练上常常只是和调好的 AdamW 打平，甚至更差（没加 weight decay 时尤其）。</li>
+        <li><strong>理论不完整。</strong>“谱范数更合理”是一个好动机，但“为什么正交化会让代码和数学涨这么多”还没有定论。</li>
+        <li><strong>生态薄。</strong>主流框架默认 AdamW，checkpoint 格式、学习率调度、muP 参数化、混合精度的边界情况都要自己重新对齐。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="box key">
+    <span class="label">给你的判断标准</span>
+    <p>如果你的训练满足三条——<strong>参数量在十亿以上、token 数在万亿量级、batch 开得很大</strong>——Muon 值得认真评估，收益通常能覆盖工程成本。如果只是微调一个几亿参数的模型、或者在小数据集上跑实验，继续用 AdamW 更省事，收益大概率在噪声范围内。</p>
+  </div>
+
+  <hr>
+
+  <h3>自测：读完应该能回答的三个问题</h3>
+
+  <details class="qa">
+    <summary>为什么 Adam 的“逐元素归一化”在矩阵参数上不是最优的？</summary>
+    <p>因为 Adam 约束的是元素的均方根，而矩阵参数实际是一个线性映射。衡量映射被改了多少，应该用算子范数（谱范数），也就是“最多把一个向量拉长几倍”。当梯度矩阵近似低秩时，逐元素归一化仍然让少数几个方向主导整体位移，小方向的更新相对微不足道。</p>
+  </details>
+
+  <details class="qa">
+    <summary>如果 Muon 已经做了正交化，为什么还需要把更新乘上 √max(A,B) 和 0.2？</summary>
+    <p>正交化只保证“所有奇异值相等”，相等的是 1，但矩阵元素的总能量被摊到 max(A,B) 个奇异值上，所以元素级 RMS 变成 √(1/max(A,B))。形状越大，实际步长越小。乘 √max(A,B) 是为消除形状差异；再乘 0.2 是把整体幅度对齐到 AdamW（其实测更新 RMS 在 0.2–0.4），这样两套优化器可以共用一套学习率和 weight decay。</p>
+  </details>
+
+  <details class="qa">
+    <summary>QK-Clip 为什么不直接截断 logits，而是去缩放权重？</summary>
+    <p>因为截断发生在点积算完之后，<span class="math">Q·Kᵀ</span> 在截断前就已经溢出或失真了，治标不治本。缩放权重是从源头控制“这个头长得有多快”，而且不改变当步的前向和反向，对训练轨迹的干预最小。另外它只在需要时触发，训练稳定后会自然失效。</p>
+  </details>
+</section>
+
+<!-- ============ 术语表 ============ -->
+<section id="gloss">
+  <h2>术语表</h2>
+  <dl class="gloss">
+    <div><dt>奇异值</dt><dd>矩阵在所有“方向”上把向量拉伸的倍数，从大到小排列。最大奇异值就是谱范数。</dd></div>
+    <div><dt>条件数</dt><dd>最大奇异值除以最小奇异值。越大说明矩阵把不同方向拉伸得越不均匀；梯度的条件数通常极大。</dd></div>
+    <div><dt>谱范数 / 算子范数</dt><dd>矩阵作为线性映射时，能把单位向量拉长多少倍的上界，等于最大奇异值。</dd></div>
+    <div><dt>正交化</dt><dd>把矩阵 <span class="math">M = UΣVᵀ</span> 换成 <span class="math">UVᵀ</span>，等价于把所有奇异值设成 1，保留方向、拉平强度。</dd></div>
+    <div><dt>Newton-Schulz 迭代</dt><dd>用五次多项式反复迭代逼近正交化的数值方法，能在 bf16 下稳定跑，成本远低于 SVD。</dd></div>
+    <div><dt>更新 RMS</dt><dd>更新矩阵所有元素的均方根，用来衡量“这一步平均改了多少”。对齐它是让 Muon 复用 AdamW 超参的关键。</dd></div>
+    <div><dt>MoE</dt><dd>混合专家：模型有很多组前馈网络，每个 token 只激活其中几个，从而在总参数很大时保持计算量可控。</dd></div>
+    <div><dt>MLA</dt><dd>多头潜在注意力（Multi-head Latent Attention）。K 和 V 被压缩到低维潜空间，推理时 K 不显式物化——这也是 QK-Norm 用不了的原因。</dd></div>
+    <div><dt>logits（此处）</dt><dd>softmax 之前那一串 <span class="math">Q·Kᵀ/√d</span> 数值。过大时 softmax 退化成 one-hot，梯度消失。</dd></div>
+    <div><dt>loss spike</dt><dd>训练中 loss 突然窜高一大截。轻则损失几天算力，重则模型彻底训坏，需要回滚重来。</dd></div>
+    <div><dt>compute-optimal</dt><dd>在给定算力预算下，参数量和训练 token 数的最优配比。做优化器对比时必须按这个设置来，否则不公平。</dd></div>
+    <div><dt>critical batch size</dt><dd>batch 再大也不会带来更多并行收益的那个临界点。超过它之后 AdamW 的数据效率会衰减，Muon 衰减得更慢。</dd></div>
+  </dl>
+</section>
+
+<!-- ============ 参考 ============ -->
+<section id="refs">
+  <h2>参考文献与延伸阅读</h2>
+  <ol class="refs">
+    <li>Keller Jordan et al. <em>Muon: An optimizer for hidden layers in neural networks</em>, 2024.<br><a href="https://kellerjordan.github.io/posts/muon/">kellerjordan.github.io/posts/muon</a> — 原始提出，设计动机和 NS 系数调优讲得最清楚，也坦白列了三个未解问题。</li>
+    <li>Jingyuan Liu, Jianlin Su et al. <em>Muon is Scalable for LLM Training</em>, arXiv:2502.16982, 2025.<br><a href="https://arxiv.org/abs/2502.16982">arxiv.org/abs/2502.16982</a> — Moonlight。weight decay、步长对齐、Distributed Muon、缩放律都在这里。</li>
+    <li>Kimi Team. <em>Kimi K2: Open Agentic Intelligence</em>, arXiv:2507.20534, 2025.<br><a href="https://arxiv.org/abs/2507.20534">arxiv.org/abs/2507.20534</a> — MuonClip / QK-Clip 的原始定义，第 2.1 节和附录 D。</li>
+    <li>Jeremy Bernstein, Laker Newhouse. <em>Old Optimizer, New Norm: An Anthology</em>, arXiv:2409.20325, 2024. — “最速下降 + 约束范数”的统一视角，理解 Muon 为什么“对”必读。</li>
+    <li>Essential AI. <em>Practical Efficiency of Muon for Pretraining</em>, arXiv:2505.02222, 2025. — 大 batch 数据效率与 muP 迁移，第三方复现。</li>
+    <li>Kimi Team. <em>Kimi K3</em>, arXiv:2607.24653, 2026. — 后续演进：Per-Head Muon，注意力投影按 head 分别更新。</li>
+  </ol>
+</section>
+
+<footer>
+  <p>写于 2026 年 12 月，面向刚入学的本科生。文中所有数字均来自上述论文原文；演示图为按论文描述重绘的示意，已单独标注。</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  /* ---------- 演示一：奇异值谱 ---------- */
+  var cv = document.getElementById('spec');
+  var ctx = cv.getContext('2d');
+  var N = 48;
+  var a=3.4445, b=-4.7750, c=2.0315;
+  function phi(x){ return a*x + b*x*x*x + c*Math.pow(x,5); }
+  var base = [];
+  for(var i=0;i<N;i++){
+    base.push(0.98*Math.exp(-i/7.5));   // 近低秩：跨度约 500 倍
+  }
+
+  function apply(x, steps){ var v=x; for(var k=0;k<steps;k++) v=phi(v); return v; }
+
+  function draw(){
+    var steps = +document.getElementById('steps').value;
+    document.getElementById('nv').textContent = steps;
+    var W = cv.width, H = cv.height;
+    var padL=44, padR=14, padT=18, padB=34;
+    var plotW = W-padL-padR, plotH = H-padT-padB;
+    ctx.clearRect(0,0,W,H);
+
+    // 对数 y 轴：1e-4 .. 1e0
+    var ymin=-4.2, ymax=0.35;
+    function ypos(v){ return padT + plotH*(1-(Math.log10(v)-ymin)/(ymax-ymin)); }
+
+    // 网格
+    ctx.strokeStyle='#e8e3d8'; ctx.lineWidth=1;
+    ctx.fillStyle='#9aa0a8'; ctx.font='11px ui-monospace,monospace'; ctx.textAlign='right';
+    [1,0.1,0.01,0.001,0.0001].forEach(function(g){
+      var y=ypos(g);
+      ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+      ctx.fillText(g>=0.01? g.toString() : g.toExponential(0), padL-8, y+4);
+    });
+    // 1.0 参考线
+    ctx.strokeStyle='#d8d2c6'; ctx.setLineDash([4,4]); ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(padL,ypos(1)); ctx.lineTo(W-padR,ypos(1)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    var bw = plotW/N;
+    for(var i=0;i<N;i++){
+      var x0 = padL + i*bw + 1;
+      var w = Math.max(1.5, bw-2.5);
+      // 原始
+      var yb = ypos(base[i]);
+      ctx.fillStyle='#c9d4e8';
+      ctx.fillRect(x0, yb, w, (padT+plotH)-yb);
+      // 迭代后
+      var v = apply(base[i], steps);
+      var ya = ypos(Math.max(v,1e-4));
+      ctx.fillStyle='#0f766e';
+      ctx.fillRect(x0, ya, w, (padT+plotH)-ya);
+    }
+
+    // 条件数读数
+    var out = base.map(function(v){return apply(v,steps);});
+    var mx = Math.max.apply(null,out), mn = Math.min.apply(null,out);
+    document.getElementById('cond').textContent = (mx/mn).toFixed(1) + ' : 1';
+
+    // x 轴标签
+    ctx.fillStyle='#9aa0a8'; ctx.textAlign='center'; ctx.font='11px ui-monospace,monospace';
+    ctx.fillText('奇异值序号（从大到小）', padL+plotW/2, H-8);
+  }
+
+  document.getElementById('steps').addEventListener('input', draw);
+  draw();
+
+  /* ---------- 演示二：QK-Clip 曲线 ---------- */
+  var cv2 = document.getElementById('logits');
+  var c2 = cv2.getContext('2d');
+  function draw2(){
+    var W=cv2.width, H=cv2.height;
+    var padL=54, padR=16, padT=20, padB=38;
+    var plotW=W-padL-padR, plotH=H-padT-padB;
+    c2.clearRect(0,0,W,H);
+
+    var ymin=0, ymax=3.4; // log10 scale: 1 .. ~2500
+    function X(t){ return padL + plotW*t; }
+    function Y(v){ return padT + plotH*(1-(Math.log10(v)-ymin)/(ymax-ymin)); }
+
+    // 网格
+    c2.strokeStyle='#e8e3d8'; c2.lineWidth=1;
+    c2.fillStyle='#9aa0a8'; c2.font='11px ui-monospace,monospace'; c2.textAlign='right';
+    [1,10,100,1000].forEach(function(g){
+      var y=Y(g);
+      c2.beginPath(); c2.moveTo(padL,y); c2.lineTo(W-padR,y); c2.stroke();
+      c2.fillText(g, padL-8, y+4);
+    });
+    // 阈值线
+    c2.strokeStyle='#0f766e'; c2.setLineDash([5,4]); c2.lineWidth=1.5;
+    c2.beginPath(); c2.moveTo(padL,Y(100)); c2.lineTo(W-padR,Y(100)); c2.stroke();
+    c2.setLineDash([]);
+    c2.fillStyle='#0f766e'; c2.textAlign='left'; c2.font='11px ui-monospace,monospace';
+    c2.fillText('τ = 100', padL+6, Y(100)-7);
+
+    // 原版 Muon：指数上冲，超过 1000 后继续涨
+    c2.strokeStyle='#b91c1c'; c2.lineWidth=2.2; c2.beginPath();
+    for(var i=0;i<=200;i++){
+      var t=i/200;
+      var v = 8*Math.exp(5.2*t) + 20;
+      if(i===0) c2.moveTo(X(t),Y(v)); else c2.lineTo(X(t),Y(v));
+    }
+    c2.stroke();
+
+    // MuonClip：0-0.08 快速逼近 100；0.08-0.32 贴住 100；0.32-0.55 回落；之后缓降
+    var pts=[];
+    for(var j=0;j<=240;j++){
+      var t2=j/240, v2;
+      if(t2<0.07) v2 = 6 + (100-6)*Math.pow(t2/0.07,0.55);
+      else if(t2<0.32) v2 = 100*(1-0.04*(t2-0.07)/0.25) ;
+      else if(t2<0.55) v2 = 96*Math.exp(-4.2*(t2-0.32));
+      else v2 = 34*Math.exp(-1.1*(t2-0.55)) + 9;
+      pts.push([t2,Math.min(v2,100)]);
+    }
+    c2.strokeStyle='#0f766e'; c2.lineWidth=2.6; c2.beginPath();
+    pts.forEach(function(p,i){ if(i===0) c2.moveTo(X(p[0]),Y(p[1])); else c2.lineTo(X(p[0]),Y(p[1])); });
+    c2.stroke();
+
+    // 标注
+    c2.fillStyle='#b91c1c'; c2.font='12px -apple-system,sans-serif'; c2.textAlign='left';
+    c2.fillText('原版 Muon：>1000，随时可能炸', X(0.42), Y(2400));
+    c2.fillStyle='#0f766e';
+    c2.fillText('MuonClip：被压住，随后自然回落', X(0.36), Y(190));
+
+    // 轴标签
+    c2.fillStyle='#9aa0a8'; c2.textAlign='center'; c2.font='11px ui-monospace,monospace';
+    c2.fillText('训练进度', padL+plotW/2, H-10);
+    c2.save(); c2.translate(14, padT+plotH/2); c2.rotate(-Math.PI/2);
+    c2.fillText('最大注意力 logit（对数）', 0, 0); c2.restore();
+  }
+  draw2();
+})();
+</script>
+<a class="notes-home" href="/notes/">← 笔记</a><style>.notes-home{position:fixed;left:18px;bottom:18px;z-index:99;font:12px/1 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#5b6470;background:#fffdf8;border:1px solid #e2ddd3;border-radius:999px;padding:10px 15px;text-decoration:none;box-shadow:0 2px 10px rgba(20,22,26,.08)}.notes-home:hover{color:#0f766e;border-color:#0f766e}@media print{.notes-home{display:none}}</style><script src="/assets/analytics.js" data-analytics-host="yuyaxiong.github.io" data-analytics-endpoint="https://yuyaxiong.goatcounter.com/count" defer></script></body>
+</html>

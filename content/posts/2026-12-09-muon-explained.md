@@ -9,7 +9,7 @@
   "tags": ["大模型后训练", "优化器", "外文精读"],
   "description": "从奇异值与条件数讲起，拆解 Muon 的正交化更新、Moonlight 的三处工程补丁与 K2 的 QK-Clip，再用缩放律与对照表判断它快在哪里、代价是什么。",
   "math": true,
-  "status": "published"
+  "status": "draft"
 }
 ---
 

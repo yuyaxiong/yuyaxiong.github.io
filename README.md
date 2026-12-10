@@ -13,6 +13,10 @@
 - `docs/`：本地构建预览目录，不提交；生成文件同时同步到仓库根目录。
 - `.pages-files.json`：根目录生成文件清单。清单内文件不要手动编辑。
 
+## 笔记（独立长页）
+
+`static/notes/` 存放不经过 Markdown 管线的独立 HTML 长页，原样发布到 `/notes/`：自带排版、公式（MathJax）与图表，适合译文与讲稿。新增页面时，在 `scripts/build.mjs` 的 `notes` 列表与镜像白名单（`allowed` 正则中的 `notes`）里同时登记，并补上 `description`、`canonical` 与站内统计脚本，`check` 会校验这三项。
+
 ## 首页
 
 首页由 `scripts/home.mjs` 生成，采用左侧目录、右侧时间流的两栏布局：左栏按分类列出全站文章数量，链接指向对应分类页；右栏按发布时间倒序排列全部文章。`static/assets/home-v4.css` 只作用于首页。
