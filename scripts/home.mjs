@@ -1,38 +1,18 @@
-import {esc,articlePath} from './components.mjs';
+import {esc,articlePath,categoryPath,tagPath} from './components.mjs';
 
-// 编辑精选不受发布时间影响。首页短标题不修改文章的真实标题。
-const PICKS=[
-  {
-    "slug": "anthropic-claude-code-review-system",
-    "category": "AI 工程",
-    "title": "当 AI 写下 90% 的代码，谁来负责质量？",
-    "summary": "Anthropic 如何重构 Code Review：当代码生产不再是瓶颈，质量保障与工程责任应该如何演进。",
-    "label": "AI ENGINEERING"
-  },
-  {
-    "slug": "k2lab-moras-platform-moat",
-    "category": "Agent · 商业模式",
-    "title": "当 AI 替达人卖货，谁能留下利润？",
-    "summary": "从 K2 Lab / Moras 的案例，审视 AI 中间层的独立价值、议价权与长期护城河。",
-    "label": "AGENT / BUSINESS"
-  },
-  {
-    "slug": "marketing-conversion-system",
-    "category": "商业增长",
-    "title": "从消费者决策到成交：搭建营销转化系统",
-    "summary": "结合 FCB、JTBD 与消费者旅程，把营销理论连接到渠道、成交和利润。",
-    "label": "GROWTH / STRATEGY"
-  }
-];
-
+// 首页采用「左侧目录 + 右侧时间流」结构：
+// 左侧分类用真实链接指向分类页，脚本可用时拦截点击，在页内过滤 feed。
 export function renderHomepage(posts){
- const bySlug=new Map(posts.map(p=>[p.slug,p]));
- const selected=PICKS.map(item=>({...item,post:bySlug.get(item.slug)})).filter(item=>item.post);
- const curated=new Set(selected.map(item=>item.slug));
- const more=posts.filter(p=>!curated.has(p.slug)).slice(0,6);
- const top=selected[0];
- const lead=top?`<a class="home3-lead" href="${articlePath(top.post)}" aria-label="阅读：${esc(top.post.title)}"><div class="home3-lead-main"><div class="home3-overline"><span class="home3-index">01</span><span>${esc(top.category)}</span><span class="home3-overline-muted">外文精读 · 本期重点</span></div><h3>${esc(top.title)}</h3><p>${esc(top.summary)}</p><div class="home3-read">阅读深度解读 <span aria-hidden="true">↗</span></div></div><div class="home3-lead-aside" aria-hidden="true"><span class="home3-aside-caption">THIS STORY EXPLORES</span><p>当代码产出不再昂贵，<br>我们应该如何重新分配<br><strong>审查、判断与责任？</strong></p><span class="home3-aside-foot">${top.post.date.replaceAll("-",".")} · ${top.post.minutes} 分钟阅读</span></div></a>`:`<p class="home3-empty">精选文章正在整理。<a href="/articles/">浏览全部文章</a></p>`;
- const secondary=selected.slice(1,3).map((item,i)=>`<a class="home3-secondary-card" href="${articlePath(item.post)}" aria-label="阅读：${esc(item.post.title)}"><div class="home3-secondary-head"><span>0${i+2} / ${esc(item.label)}</span><span class="home3-arrow" aria-hidden="true">↗</span></div><h3>${esc(item.title)}</h3><p>${esc(item.summary)}</p></a>`).join("");
- const rows=more.map(p=>`<a class="home3-article-row" href="${articlePath(p)}" aria-label="阅读：${esc(p.title)}"><span class="home3-article-meta"><span>${esc(p.category)}</span><time datetime="${esc(p.date)}">${p.date.replaceAll("-",".")}</time></span><span class="home3-article-title">${esc(p.title)}</span><span class="home3-arrow" aria-hidden="true">↗</span></a>`).join("");
- return `<div class="home3"><section class="home3-intro" aria-labelledby="home3-title"><p class="home3-eyebrow">AI / TECHNOLOGY / BUSINESS / ORGANIZATION</p><h1 id="home3-title">理解 AI 时代的技术、商业与组织变革</h1><p class="home3-subtitle">探索技术如何改变生产力，Agent 如何重塑产品与商业，以及组织如何适应新的竞争环境。</p></section><section class="home3-curated" aria-labelledby="home3-curated-title"><div class="home3-section-title"><h2 id="home3-curated-title">编辑精选</h2><span>SELECTED WRITING</span></div>${lead}${secondary?`<div class="home3-secondary">${secondary}</div>`:""}</section><section class="home3-more" aria-labelledby="home3-more-title"><div class="home3-section-title"><h2 id="home3-more-title">更多文章</h2><a href="/articles/">查看全部 <span aria-hidden="true">↗</span></a></div><div class="home3-article-list">${rows||'<p class="home3-empty">更多文章正在整理。</p>'}</div></section></div>`;
+  const counts=new Map();
+  for(const p of posts) counts.set(p.category,(counts.get(p.category)||0)+1);
+  const categories=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'zh-Hans-CN'));
+
+  const railItems=[
+    `<a href="/" data-filter="" aria-current="page"><span>全部文章</span><span class="n">${posts.length}</span></a>`,
+    ...categories.map(([name,n])=>`<a href="${categoryPath(name)}" data-filter="${esc(name)}"><span>${esc(name)}</span><span class="n">${n}</span></a>`)
+  ].join('');
+
+  const items=posts.map(p=>`<article class="feed-item" data-cat="${esc(p.category)}"><div class="feed-meta"><span class="cat">${esc(p.category)}</span><time datetime="${esc(p.date)}">${p.date.replaceAll('-','.')}</time><span>${p.minutes} 分钟阅读</span></div><h3><a href="${articlePath(p)}">${esc(p.title)}</a></h3><p class="feed-desc">${esc(p.description)}</p><div class="feed-tags">${p.tags.map(t=>`<a href="${tagPath(t)}">#${esc(t)}</a>`).join('')}</div></article>`).join('');
+
+  return `<div class="feed"><aside class="rail" aria-label="文章目录"><h1 class="rail-title">理解 AI 时代的技术、商业与组织变革</h1><p class="rail-desc">记录 AI 技术、Agent 产品与工具、商业模式和组织管理的研究与实践。</p><div class="rail-group"><p class="rail-label">目录</p><nav class="rail-nav" aria-label="按分类浏览">${railItems}</nav></div><div class="rail-group"><p class="rail-label">订阅与索引</p><div class="rail-links"><a href="/feed.xml">RSS 订阅</a><a href="/topics/">全部标签</a><a href="/about/">关于本站</a><a href="https://github.com/yuyaxiong/yuyaxiong.github.io">GitHub 仓库</a></div></div></aside><section class="feed-main" data-feed aria-labelledby="feed-title"><div class="feed-head"><h2 id="feed-title">最新文章</h2><p class="feed-status" id="feed-status" role="status" aria-live="polite">全部文章：${posts.length} 篇</p></div>${items||'<p class="feed-empty">文章正在整理。</p>'}</section></div>`;
 }

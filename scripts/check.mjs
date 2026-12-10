@@ -61,11 +61,16 @@ if(cadreArticle){
 }
 const home=await readFile(path.join(out,'index.html'),'utf8');
 assert(home.includes('理解 AI 时代的技术、商业与组织变革'),'首页定位缺失');
-assert(home.includes('href="/assets/home-v3.css?v=20261028-v3"'),'首页独立样式缺失');
-assert.equal((home.match(/class="home3-secondary-card"/g)||[]).length,2,'首页应有两篇次精选');
-assert(!home.includes('home-v2-')&&!home.includes('最近更新'),'旧版首页残留');
-const homeStyles=await readFile(path.join(out,'assets/home-v3.css'),'utf8');
-assert(homeStyles.includes('.home3-lead{display:grid'),'编辑型主推网格样式缺失');
+assert(home.includes('href="/assets/home-v4.css?v=20261210-v4"'),'首页独立样式缺失');
+assert(home.includes('data-feed'),'首页缺少时间流容器');
+assert(home.includes('class="rail-nav"'),'首页缺少左侧分类目录');
+assert.equal((home.match(/class="feed-item"/g)||[]).length,posts.length,'首页时间流应列出全部文章');
+const railCats=[...home.matchAll(/data-filter="([^"]*)"/g)].map(m=>m[1]).filter(Boolean);
+assert.deepEqual([...railCats].sort(),[...new Set(posts.map(p=>p.category))].sort(),'左侧分类应覆盖全部分类');
+assert(!home.includes('home-v2-')&&!home.includes('home3-lead'),'旧版首页残留');
+const homeStyles=await readFile(path.join(out,'assets/home-v4.css'),'utf8');
+assert(homeStyles.includes('display:grid;grid-template-columns:228px'),'首页双栏布局样式缺失');
+assert(homeStyles.includes('.rail{position:sticky'),'首页左侧目录粘性定位缺失');
 const article=posts.find(p=>p.slug==='ford-turnaround');for(const term of ['202.13','124','87.63','97.84','621-101','Olivia S. Jung'])assert(article.body.includes(term),`缺失关键口径 ${term}`);
 for(const file of all)assert.equal(await readFile(path.join(root,path.relative(out,file)),'utf8'),await readFile(file,'utf8'),'Pages root differs from generated staging');
 console.log(`PASS: ${all.length} generated files, ${links} local links/anchors, metadata and private-content guards`);

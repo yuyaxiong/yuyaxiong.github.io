@@ -20,3 +20,25 @@ if(progress){
   const adapt=()=>{toc.open=!media.matches;};adapt();media.addEventListener('change',adapt);
   document.querySelector('.print-button').addEventListener('click',()=>window.print());
 }
+
+const feed=document.querySelector('[data-feed]');
+if(feed){
+  const items=[...feed.querySelectorAll('.feed-item')];
+  const links=[...document.querySelectorAll('.rail-nav [data-filter]')];
+  const status=document.getElementById('feed-status');
+  const apply=(cat,writeUrl)=>{
+    let shown=0;
+    for(const el of items){const on=!cat||el.dataset.cat===cat;el.hidden=!on;if(on)shown++;}
+    for(const a of links){if((a.dataset.filter||'')===cat)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+    if(status)status.textContent=cat?`${cat}：${shown} 篇`:`全部文章：${shown} 篇`;
+    if(writeUrl){const u=new URL(location.href);cat?u.searchParams.set('c',cat):u.searchParams.delete('c');history.replaceState(null,'',u);}
+  };
+  for(const a of links)a.addEventListener('click',e=>{
+    if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const cat=a.dataset.filter||'';
+    e.preventDefault();apply(cat,true);
+    if(cat)feed.scrollIntoView({block:'start',behavior:'smooth'});
+  });
+  const initial=new URLSearchParams(location.search).get('c');
+  if(initial&&new Set(items.map(i=>i.dataset.cat)).has(initial))apply(initial,false);
+}
